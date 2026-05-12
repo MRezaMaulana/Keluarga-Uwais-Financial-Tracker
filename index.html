@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keluarga Uwais Financial Tracker</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="login-screen" class="screen">
+            <div class="login-bg-slider">
+                <div class="login-bg-slide active" style="background-image: url('assets/images/backgroun haji.jpeg')"></div>
+                <div class="login-bg-slide" style="background-image: url('assets/images/background makanan.png')"></div>
+                <div class="login-bg-slide" style="background-image: url('assets/images/background olahraga.png')"></div>
+            </div>
+            <div class="login-container">
+                <form id="login-form">
+                    <div class="form-group">
+                        <label>Pilih User</label>
+                        <select id="user-select" required>
+                            <option value="">-- Pilih --</option>
+                            <option value="suami">👨 Bapak (Admin)</option>
+                            <option value="istri">👩 Ibu</option>
+                            <option value="anak">👶 Uwais</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="password-input" placeholder="Masukkan password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Masuk</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <div id="main-app" class="screen hidden">
+            <!-- Mobile Bottom Navigation -->
+            <nav class="bottom-nav">
+                <button class="nav-item active" data-screen="home">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </button>
+                <button class="nav-item" data-screen="transaksi">
+                    <i class="fas fa-exchange-alt"></i>
+                    <span>Transaksi</span>
+                </button>
+                <button class="nav-item" data-screen="planning">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Rencana</span>
+                </button>
+                <button class="nav-item" data-screen="tabungan">
+                    <i class="fas fa-vault"></i>
+                    <span>Tabungan</span>
+                </button>
+            </nav>
+
+            <!-- Desktop Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <i class="fas fa-wallet"></i>
+                    <h2>KUFT</h2>
+                </div>
+                <nav class="sidebar-nav">
+                    <button class="sidebar-nav-item active" data-screen="home">
+                        <i class="fas fa-home"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button class="sidebar-nav-item" data-screen="transaksi">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span>Transaksi</span>
+                    </button>
+                    <button class="sidebar-nav-item" data-screen="planning">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Rencana</span>
+                    </button>
+                    <button class="sidebar-nav-item" data-screen="tabungan">
+                        <i class="fas fa-vault"></i>
+                        <span>Tabungan</span>
+                    </button>
+                </nav>
+            </aside>
+
+            <!-- Content Area -->
+            <main class="content">
+                <!-- Home Screen -->
+                <section id="home-screen" class="content-screen active">
+                    <header class="screen-header">
+                        <h1>Home</h1>
+                        <div class="header-actions">
+                            <div class="theme-toggle">
+                                <button id="light-mode-btn" class="theme-btn" title="Mode Terang">
+                                    <i class="fas fa-sun"></i>
+                                </button>
+                                <button id="dark-mode-btn" class="theme-btn" title="Mode Gelap">
+                                    <i class="fas fa-moon"></i>
+                                </button>
+                            </div>
+                            <div class="user-info" id="profile-trigger" style="cursor:pointer;">
+                                <span id="current-user-name"></span>
+                                <button class="btn btn-small btn-primary" style="pointer-events:none;">
+                                    <i class="fas fa-user"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+                    <div class="saldo-summary">
+                        <div class="saldo-card total">
+                            <i class="fas fa-wallet"></i>
+                            <div>
+                                <p>Total Saldo</p>
+                                <h2 id="total-saldo">Rp 0</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dompet-list" id="dompet-list"></div>
+                    <div class="dashboard-buttons">
+                        <button class="dash-btn active" data-dash="tren">
+                            <i class="fas fa-chart-line"></i>
+                            <span>Tren Pengeluaran</span>
+                        </button>
+                        <button class="dash-btn" data-dash="rencana">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Rencana vs Aktual</span>
+                        </button>
+                        <button class="dash-btn" data-dash="kategori">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>Kategori</span>
+                        </button>
+                    </div>
+
+                    <div class="dashboard-container">
+                        <!-- Tren Pengeluaran -->
+                        <div id="dash-tren" class="dashboard-panel active">
+                            <div class="dashboard-filter">
+                                <select id="tren-month" class="filter-select">
+                                    <option value="1">Januari</option>
+                                    <option value="2">Februari</option>
+                                    <option value="3">Maret</option>
+                                    <option value="4">April</option>
+                                    <option value="5">Mei</option>
+                                    <option value="6">Juni</option>
+                                    <option value="7">Juli</option>
+                                    <option value="8">Agustus</option>
+                                    <option value="9">September</option>
+                                    <option value="10">Oktober</option>
+                                    <option value="11">November</option>
+                                    <option value="12">Desember</option>
+                                </select>
+                                <select id="tren-year" class="filter-select"></select>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-tren"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Rencana vs Aktual -->
+                        <div id="dash-rencana" class="dashboard-panel">
+                            <div class="dashboard-filter">
+                                <select id="rencana-month" class="filter-select">
+                                    <option value="1">Januari</option>
+                                    <option value="2">Februari</option>
+                                    <option value="3">Maret</option>
+                                    <option value="4">April</option>
+                                    <option value="5">Mei</option>
+                                    <option value="6">Juni</option>
+                                    <option value="7">Juli</option>
+                                    <option value="8">Agustus</option>
+                                    <option value="9">September</option>
+                                    <option value="10">Oktober</option>
+                                    <option value="11">November</option>
+                                    <option value="12">Desember</option>
+                                </select>
+                                <select id="rencana-year" class="filter-select"></select>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-rencana"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Kategori -->
+                        <div id="dash-kategori" class="dashboard-panel">
+                            <div class="dashboard-filter">
+                                <select id="kategori-month" class="filter-select">
+                                    <option value="1">Januari</option>
+                                    <option value="2">Februari</option>
+                                    <option value="3">Maret</option>
+                                    <option value="4">April</option>
+                                    <option value="5">Mei</option>
+                                    <option value="6">Juni</option>
+                                    <option value="7">Juli</option>
+                                    <option value="8">Agustus</option>
+                                    <option value="9">September</option>
+                                    <option value="10">Oktober</option>
+                                    <option value="11">November</option>
+                                    <option value="12">Desember</option>
+                                </select>
+                                <select id="kategori-year" class="filter-select"></select>
+                            </div>
+                            <div class="kategori-type-toggle">
+                                <div class="toggle-group">
+                                    <button type="button" class="toggle-btn active" data-value="keluar">Pengeluaran</button>
+                                    <button type="button" class="toggle-btn" data-value="masuk">Pemasukan</button>
+                                </div>
+                                <input type="hidden" name="kategori-tipe" value="keluar">
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-kategori"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Transaksi Screen -->
+                <section id="transaksi-screen" class="content-screen">
+                    <header class="screen-header">
+                        <h1>Transaksi</h1>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button class="btn btn-small btn-primary profile-nav-btn" title="Profile">
+                                <i class="fas fa-user"></i>
+                            </button>
+                            <button class="btn btn-primary fab" id="add-transaksi-btn">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </header>
+                    <div class="filters">
+                        <select id="filter-dompet" class="filter-select">
+                            <option value="">Semua Dompet</option>
+                        </select>
+                        <select id="filter-kategori" class="filter-select">
+                            <option value="">Semua Kategori</option>
+                        </select>
+                        <input type="date" id="filter-tanggal" class="filter-input">
+                    </div>
+                    <div id="transaksi-list" class="transaction-list"></div>
+                </section>
+
+                <!-- Planning Screen -->
+                <section id="planning-screen" class="content-screen">
+                    <header class="screen-header">
+                        <h1>Rencana</h1>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button class="btn btn-small btn-primary profile-nav-btn" title="Profile">
+                                <i class="fas fa-user"></i>
+                            </button>
+                            <button class="btn btn-primary" id="add-budget-btn">
+                                <i class="fas fa-plus"></i>
+                                <span>Set Budget</span>
+                        </button>
+                    </header>
+                    <div class="month-selector">
+                        <select id="budget-month">
+                            <option value="1">Januari</option>
+                            <option value="2">Februari</option>
+                            <option value="3">Maret</option>
+                            <option value="4">April</option>
+                            <option value="5">Mei</option>
+                            <option value="6">Juni</option>
+                            <option value="7">Juli</option>
+                            <option value="8">Agustus</option>
+                            <option value="9">September</option>
+                            <option value="10">Oktober</option>
+                            <option value="11">November</option>
+                            <option value="12">Desember</option>
+                        </select>
+                        <select id="budget-year" class="filter-select">
+                            <option value="">Pilih Tahun</option>
+                        </select>
+                    </div>
+                    <div id="budget-list" class="budget-list"></div>
+                </section>
+
+                <!-- Tabungan Screen -->
+                <section id="tabungan-screen" class="content-screen">
+                    <header class="screen-header">
+                        <h1>Tabungan</h1>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button class="btn btn-small btn-primary profile-nav-btn" title="Profile">
+                                <i class="fas fa-user"></i>
+                            </button>
+                            <button class="btn btn-primary" id="add-tabungan-btn">
+                                <i class="fas fa-plus"></i>
+                                <span>Tambah Tabungan</span>
+                            </button>
+                        </div>
+                    </header>
+                    <div id="tabungan-categories" class="tabungan-categories"></div>
+                    <div id="tabungan-list" class="tabungan-list hidden"></div>
+                </section>
+
+                <!-- Profile Screen -->
+                <section id="profile-screen" class="content-screen">
+                    <header class="screen-header">
+                        <h1>Profile</h1>
+                    </header>
+                    <div class="profile-card" id="profile-card">
+                        <div class="profile-actions-top">
+                            <button type="button" class="remove-bg-btn" id="remove-bg-btn" title="Hapus background">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                            <button type="button" class="edit-bg-btn" id="edit-bg-btn" title="Ganti background">
+                                <i class="fas fa-pencil-alt"></i>
+                            </button>
+                        </div>
+                        <div class="profile-avatar" id="profile-avatar">
+                            <img src="" alt="Avatar" id="profile-avatar-img" class="hidden">
+                            <i class="fas fa-user" id="profile-avatar-icon"></i>
+                            <div class="avatar-actions">
+                                <button type="button" class="remove-avatar-btn hidden" id="remove-avatar-btn" title="Hapus foto profil">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                                <button type="button" class="edit-avatar-btn" id="edit-avatar-btn" title="Ganti foto profil">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h2 id="profile-name"></h2>
+                        <p id="profile-role"></p>
+                    </div>
+                    <div class="profile-info">
+                        <div class="info-item">
+                            <label>Role</label>
+                            <span id="info-role"></span>
+                        </div>
+                        <div class="info-item">
+                            <label>Username</label>
+                            <span id="info-username"></span>
+                        </div>
+                    </div>
+                    <button id="edit-profile-btn" class="btn btn-secondary btn-full" style="margin-bottom: 10px;">
+                        <i class="fas fa-edit"></i>
+                        <span>Edit Profile</span>
+                    </button>
+                    <button id="set-password-btn" class="btn btn-primary btn-full" style="margin-bottom: 10px;">
+                        <i class="fas fa-key"></i>
+                        <span>Set Password</span>
+                    </button>
+                    <button id="manage-kategori-btn" class="btn btn-secondary btn-full hidden" style="margin-bottom: 10px;">
+                        <i class="fas fa-tags"></i>
+                        <span>Kelola Kategori</span>
+                    </button>
+                    <button id="logout-btn-profile" class="btn btn-danger btn-full">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Keluar</span>
+                    </button>
+                </section>
+            </main>
+        </div>
+
+        <!-- Modal Transaksi -->
+        <div id="transaksi-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modal-title">Tambah Transaksi</h2>
+                    <button class="modal-close" id="close-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="transaksi-form">
+                    <div class="form-group">
+                        <label>Tipe</label>
+                        <div class="toggle-group">
+                            <button type="button" class="toggle-btn active" data-value="masuk">Masuk</button>
+                            <button type="button" class="toggle-btn" data-value="keluar">Keluar</button>
+                        </div>
+                        <input type="hidden" id="transaksi-tipe" value="masuk">
+                    </div>
+                    <div class="form-group">
+                        <label>Nominal</label>
+                        <input type="number" id="transaksi-nominal" placeholder="0" required autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label>Dompet</label>
+                        <select id="transaksi-dompet" required>
+                            <option value="">Pilih Dompet</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kategori</label>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <select id="transaksi-kategori" required style="flex: 1;">
+                                <option value="">Pilih Kategori</option>
+                            </select>
+                            <button type="button" id="btn-tambah-kategori-inline" class="btn btn-primary hidden" style="padding: 8px 12px; border-radius: 6px; white-space: nowrap;" title="Tambah Kategori Baru">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal</label>
+                        <input type="date" id="transaksi-tanggal" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Catatan (Optional)</label>
+                        <textarea id="transaksi-catatan" rows="2"></textarea>
+                    </div>
+                    <div class="form-group hidden" id="biaya-parkir-group">
+                        <label>Biaya Parkir (Rp)</label>
+                        <input type="number" id="transaksi-biaya-parkir" placeholder="0" value="0">
+                    </div>
+                    <div class="form-group hidden" id="biaya-admin-group">
+                        <label>Biaya Admin (Rp)</label>
+                        <input type="number" id="transaksi-biaya-admin" placeholder="0" value="0">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Budget -->
+        <div id="budget-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Set Budget</h2>
+                    <button class="modal-close" id="close-budget-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="budget-form">
+                    <div class="form-group">
+                        <label>Kategori</label>
+                        <select id="budget-kategori" required>
+                            <option value="">Pilih Kategori</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Budget (Rp)</label>
+                        <input type="number" id="budget-amount" placeholder="0" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Pilih Tipe Tabungan -->
+        <div id="tabungan-tipe-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Tambah Tabungan</h2>
+                    <button class="modal-close" id="close-tabungan-tipe-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <p style="text-align:center; color: var(--text-light); margin-bottom: 20px;">Pilih jenis tabungan yang ingin ditambahkan</p>
+                <div class="tabungan-tipe-options">
+                    <button class="tabungan-tipe-btn" id="btn-tipe-emas">
+                        <i class="fas fa-coins"></i>
+                        <span>Emas</span>
+                        <small>Satuan gram</small>
+                    </button>
+                    <button class="tabungan-tipe-btn" id="btn-tipe-non-emas">
+                        <i class="fas fa-wallet"></i>
+                        <span>Non Emas</span>
+                        <small>Satuan Rupiah</small>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Tabungan -->
+        <div id="tabungan-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="tabungan-modal-title">Tambah Tabungan</h2>
+                    <button class="modal-close" id="close-tabungan-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="tabungan-form">
+                    <!-- Locked kategori for Emas -->
+                    <div class="form-group" id="kategori-lock-group">
+                        <label>Kategori Tabungan</label>
+                        <input type="text" id="tabungan-kategori-display" class="form-input-locked" readonly value="Tabungan Emas">
+                        <input type="hidden" id="tabungan-kategori" value="Tabungan Emas">
+                    </div>
+                    <!-- Dropdown kategori for non-Emas -->
+                    <div class="form-group hidden" id="kategori-select-group">
+                        <label>Kategori Tabungan</label>
+                        <select id="tabungan-kategori-select">
+                            <option value="">-- Pilih Kategori --</option>
+                            <option value="Tabungan Pendidikan">Tabungan Pendidikan</option>
+                            <option value="Tabungan Kesehatan">Tabungan Kesehatan</option>
+                            <option value="Tabungan Rumah">Tabungan Rumah</option>
+                            <option value="Tabungan Emas">Tabungan Emas</option>
+                            <option value="Tabungan Jalan-jalan">Tabungan Jalan-jalan</option>
+                            <option value="Tabungan Kendaraan">Tabungan Kendaraan</option>
+                            <option value="Tabungan Hari Tua">Tabungan Hari Tua</option>
+                            <option value="Tabungan Lainnya">Tabungan Lainnya</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Sumber Dompet</label>
+                        <select id="tabungan-dompet" required>
+                            <option value="">-- Pilih Dompet --</option>
+                            <option value="BCA">BCA</option>
+                            <option value="BSI">BSI</option>
+                            <option value="DANA">DANA</option>
+                            <option value="JAGO">JAGO</option>
+                            <option value="CASH">CASH</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nominal <small style="color:var(--text-light)">(harga per satuan)</small></label>
+                        <div class="input-with-suffix">
+                            <input type="number" id="tabungan-nominal" placeholder="1000000" value="0" min="0" step="1" required>
+                            <span class="input-suffix">Rp</span>
+                        </div>
+                        <small style="color:var(--text-light); font-size: 12px;">Contoh: 1000000 (untuk 1 juta)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Jumlah <small style="color:var(--text-light)" id="jumlah-hint">(berapa gram)</small></label>
+                        <div class="input-with-suffix">
+                            <input type="number" id="tabungan-jumlah" placeholder="1" value="1" min="0" step="0.01" required>
+                            <span id="jumlah-satuan-display" class="input-suffix">gram</span>
+                        </div>
+                        <small style="color:var(--text-light); font-size: 12px;" id="jumlah-help">Emas: Input berapa gram. Non-Emas: Otomatis 1x</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Satuan</label>
+                        <div class="input-with-suffix">
+                            <input type="text" id="tabungan-satuan-display-input" class="form-input-locked" readonly>
+                            <span class="input-suffix"><i class="fas fa-lock" style="font-size:12px;"></i></span>
+                        </div>
+                        <input type="hidden" id="tabungan-satuan" value="gram">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Catatan Tambahan</label>
+                        <textarea id="tabungan-catatan" rows="2" placeholder="Tambahkan catatan..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tanggal</label>
+                        <input type="date" id="tabungan-tanggal" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Update Saldo Tabungan -->
+        <div id="update-saldo-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Update Saldo</h2>
+                    <button class="modal-close" id="close-update-saldo-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="update-saldo-form">
+                    <input type="hidden" id="update-tabungan-id">
+                    <div class="form-group">
+                        <label>Tambah Saldo (Rp)</label>
+                        <input type="number" id="update-saldo-amount" placeholder="0" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Update</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Set Password -->
+        <div id="set-password-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Set Password</h2>
+                    <button class="modal-close" id="close-set-password-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="set-password-form">
+                    <div class="form-group">
+                        <label>Password Lama</label>
+                        <div style="position: relative;">
+                            <input type="password" id="old-password" placeholder="Masukkan password lama" required style="padding-right: 40px;">
+                            <button type="button" class="toggle-password" data-target="old-password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-light);">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Password Baru</label>
+                        <div style="position: relative;">
+                            <input type="password" id="new-password" placeholder="Masukkan password baru" required style="padding-right: 40px;">
+                            <button type="button" class="toggle-password" data-target="new-password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-light);">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Konfirmasi Password Baru</label>
+                        <div style="position: relative;">
+                            <input type="password" id="confirm-password" placeholder="Konfirmasi password baru" required style="padding-right: 40px;">
+                            <button type="button" class="toggle-password" data-target="confirm-password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-light);">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Upload Gambar -->
+        <div id="upload-image-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="upload-image-title">Upload Gambar</h2>
+                    <button class="modal-close" id="close-upload-image-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="upload-image-form">
+                    <input type="hidden" id="upload-image-type" value="avatar">
+                    <div class="form-group">
+                        <label>Pilih Gambar</label>
+                        <input type="file" id="upload-image-file" accept="image/*" required>
+                    </div>
+                    <div class="form-group">
+                        <div class="upload-preview-container">
+                            <img id="upload-image-preview" src="" alt="Preview" class="hidden">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Hidden file inputs for profile edits -->
+        <input type="file" id="avatar-file-input" accept="image/*" class="hidden">
+        <input type="file" id="bg-file-input" accept="image/*" class="hidden">
+
+        <!-- Action Selection Modal -->
+    <div id="action-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Pilih Aksi</h2>
+                <button class="modal-close" id="close-action-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="action-buttons">
+                <button class="action-btn" id="btn-action-transaksi">
+                    <i class="fas fa-exchange-alt"></i>
+                    <span>Transaksi</span>
+                    <small>Pemasukan atau Pengeluaran</small>
+                </button>
+                <button class="action-btn" id="btn-action-pindah">
+                    <i class="fas fa-wallet"></i>
+                    <span>Pindah Dompet</span>
+                    <small>Transfer antar dompet</small>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pindah Dompet Modal -->
+    <div id="pindah-dompet-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Pindah Dompet</h2>
+                <button class="modal-close" id="close-pindah-dompet-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="pindah-dompet-form">
+                <div class="form-group">
+                    <label>Nominal</label>
+                    <input type="number" id="pindah-nominal" placeholder="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Dari</label>
+                    <select id="pindah-dari" required>
+                        <option value="">Pilih Dompet Asal</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Ke</label>
+                    <select id="pindah-ke" required>
+                        <option value="">Pilih Dompet Tujuan</option>
+                    </select>
+                </div>
+                <div class="form-group hidden" id="pindah-biaya-parkir-group">
+                    <label>Biaya Parkir (Rp)</label>
+                    <input type="number" id="pindah-biaya-parkir" placeholder="0" value="0">
+                </div>
+                <div class="form-group hidden" id="pindah-biaya-admin-group">
+                    <label>Biaya Admin (Rp)</label>
+                    <input type="number" id="pindah-biaya-admin" placeholder="0" value="0">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Pindahkan</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="modal confirm-modal hidden">
+        <div class="modal-content">
+            <div class="confirm-icon"><i class="fas fa-exclamation-circle"></i></div>
+            <h3 id="confirm-title">Konfirmasi</h3>
+            <p class="confirm-text" id="confirm-text">Apakah Anda yakin?</p>
+            <div class="confirm-buttons">
+                <button class="btn" id="confirm-no">Tidak</button>
+                <button class="btn btn-danger" id="confirm-yes">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kategori Master Modal -->
+    <div id="kategori-master-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Kelola Kategori</h2>
+                <button type="button" class="close-btn" id="close-kategori-master-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="kategori-master-form" style="margin-bottom: 20px;">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <input type="text" id="kategori-master-nama" placeholder="Nama kategori baru" required>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: stretch;">
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                        <select id="kategori-master-tipe" required>
+                            <option value="keluar">Pengeluaran</option>
+                            <option value="masuk">Pemasukan</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="white-space: nowrap; height: 42px; margin-top: 0; align-self: flex-end;">Tambah</button>
+                </div>
+            </form>
+            <div id="kategori-master-list" style="max-height: 400px; overflow-y: auto;">
+                <!-- List rendered by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="edit-profile-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Profile</h2>
+                <button type="button" class="close-btn" id="close-edit-profile-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button type="button" class="btn btn-secondary btn-full" id="edit-avatar-from-modal">
+                    <i class="fas fa-camera"></i>
+                    <span>Ganti Foto Profil</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-full" id="remove-avatar-from-modal">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Hapus Foto Profil</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-full" id="edit-bg-from-modal">
+                    <i class="fas fa-image"></i>
+                    <span>Ganti Background</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-full" id="remove-bg-from-modal">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Hapus Background</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdraw Tabungan Modal -->
+    <div id="withdraw-tabungan-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Tarik Tabungan</h2>
+                <button type="button" class="close-btn" id="close-withdraw-tabungan-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="withdraw-tabungan-form">
+                <div class="form-group">
+                    <label>Tabungan</label>
+                    <input type="text" id="withdraw-tabungan-nama" readonly style="background: var(--bg);">
+                </div>
+                <div class="form-group">
+                    <label>Nominal</label>
+                    <input type="number" id="withdraw-tabungan-nominal" readonly style="background: var(--bg);">
+                </div>
+                <div class="form-group">
+                    <label>Pilih Dompet Tujuan</label>
+                    <select id="withdraw-tabungan-dompet" required>
+                        <option value="">Pilih Dompet</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Tarik</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox-modal" class="modal lightbox-modal hidden">
+        <button class="lightbox-close" id="close-lightbox">
+            <i class="fas fa-times"></i>
+        </button>
+        <img id="lightbox-img" src="" alt="Preview">
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
