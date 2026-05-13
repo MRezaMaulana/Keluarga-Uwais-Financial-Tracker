@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Tabungan Pendidikan</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2563eb;
+            margin-bottom: 20px;
+        }
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+        .btn:hover {
+            background: #1d4ed8;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background: #f3f4f6;
+            font-weight: 600;
+            color: #374151;
+        }
+        tr:hover {
+            background: #f9fafb;
+        }
+        .highlight {
+            background: #fef3c7;
+            font-weight: bold;
+        }
+        pre {
+            background: #1f2937;
+            color: #f3f4f6;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid #dc2626;
+        }
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border-left: 4px solid #f59e0b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug: Tabungan Pendidikan</h1>
+        <p>Tool untuk melihat data mentah Tabungan Pendidikan di database</p>
+
+        <button class="btn" onclick="loadData()">🔄 Muat Data</button>
+
+        <div id="results"></div>
+    </div>
+
+    <script src="../js/supabase-client.js"></script>
+    <script src="../js/data.js"></script>
+    <script>
+        async function loadData() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>⏳ Memuat data...</p>';
+
+            try {
+                const supabase = getSupabase();
+                
+                // Fetch tabungan Pendidikan
+                const { data: tabungan, error: tabunganError } = await supabase
+                    .from('tabungan')
+                    .select('*')
+                    .eq('kategori', 'Tabungan Pendidikan')
+                    .order('created_at', { ascending: false });
+
+                if (tabunganError) throw tabunganError;
+
+                let html = '';
+
+                // Summary
+                html += `
+                <div class="alert alert-success">
+                    <strong>Total Records Tabungan Pendidikan:</strong> ${tabungan.length}
+                </div>
+                `;
+
+                // Show raw data
+                html += `<h2>📊 Data Mentah dari Database</h2>`;
+                html += `<table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nama</th>
+                            <th>Nominal (Raw)</th>
+                            <th>Jumlah (Raw)</th>
+                            <th>Satuan</th>
+                            <th>Nominal × Jumlah</th>
+                            <th>Dompet</th>
+                            <th>Tanggal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+
+                let totalSaldo = 0;
+
+                tabungan.forEach(t => {
+                    const nominal = parseFloat(t.nominal) || 0;
+                    const jumlah = parseFloat(t.jumlah) || 0;
+                    const calculated = nominal * jumlah;
+                    totalSaldo += calculated;
+
+                    const isProblematic = nominal > 1000000000 || calculated > 1000000000;
+
+                    html += `
+                        <tr class="${isProblematic ? 'highlight' : ''}">
+                            <td>${t.id.substring(0, 8)}...</td>
+                            <td>${t.nama || '-'}</td>
+                            <td><strong>${nominal.toLocaleString('id-ID')}</strong></td>
+                            <td>${jumlah}</td>
+                            <td>${t.satuan || '-'}</td>
+                            <td><strong>${calculated.toLocaleString('id-ID')}</strong></td>
+                            <td>${t.dompet}</td>
+                            <td>${new Date(t.tanggal_mulai).toLocaleDateString('id-ID')}</td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                    </tbody>
+                </table>
+                `;
+
+                // Show calculation
+                html += `
+                <div style="margin-top: 30px; padding: 20px; background: #f9fafb; border-radius: 6px;">
+                    <h3>🧮 Perhitungan Dashboard</h3>
+                    <p><strong>Formula:</strong> SUM(nominal × jumlah) untuk Non-Emas</p>
+                    <p><strong>Total Saldo:</strong> <span style="font-size: 24px; color: #2563eb;">Rp ${totalSaldo.toLocaleString('id-ID')}</span></p>
+                </div>
+                `;
+
+                // Show problematic data
+                const problematic = tabungan.filter(t => {
+                    const nominal = parseFloat(t.nominal) || 0;
+                    const calculated = nominal * parseFloat(t.jumlah || 0);
+                    return nominal > 1000000000 || calculated > 1000000000;
+                });
+
+                if (problematic.length > 0) {
+                    html += `
+                    <div class="alert alert-error" style="margin-top: 20px;">
+                        <h3>⚠️ Data Bermasalah Ditemukan!</h3>
+                        <p>Ada ${problematic.length} record dengan nilai nominal > 1 miliar</p>
+                        <p><strong>Kemungkinan penyebab:</strong></p>
+                        <ul>
+                            <li>Input salah saat entry data</li>
+                            <li>Bug di proses penyimpanan (nilai dikalikan berkali-kali)</li>
+                            <li>Data corrupt</li>
+                        </ul>
+                    </div>
+                    `;
+
+                    html += `<h3>🔧 Detail Data Bermasalah:</h3>`;
+                    html += `<pre>${JSON.stringify(problematic, null, 2)}</pre>`;
+
+                    html += `
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="fixProblematicData()">🔧 Perbaiki Data Bermasalah</button>
+                        <p style="color: #6b7280; font-size: 14px; margin-top: 10px;">
+                            Ini akan mengubah nominal yang > 1 miliar menjadi nilai yang masuk akal (dibagi 1.000.000)
+                        </p>
+                    </div>
+                    `;
+                } else {
+                    html += `
+                    <div class="alert alert-success" style="margin-top: 20px;">
+                        <strong>✅ Semua data terlihat normal!</strong>
+                    </div>
+                    `;
+                }
+
+                // Show raw JSON
+                html += `
+                <details style="margin-top: 30px;">
+                    <summary style="cursor: pointer; font-weight: 600; padding: 10px; background: #f3f4f6; border-radius: 6px;">
+                        📄 Lihat Raw JSON Data
+                    </summary>
+                    <pre style="margin-top: 10px;">${JSON.stringify(tabungan, null, 2)}</pre>
+                </details>
+                `;
+
+                resultsDiv.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error:', error);
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-error">
+                        <h3>❌ Error</h3>
+                        <pre>${error.message}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        async function fixProblematicData() {
+            if (!confirm('Apakah Anda yakin ingin memperbaiki data bermasalah?\n\nIni akan membagi nominal yang > 1 miliar dengan 1.000.000')) {
+                return;
+            }
+
+            try {
+                const supabase = getSupabase();
+                
+                // Fetch problematic data
+                const { data: tabungan } = await supabase
+                    .from('tabungan')
+                    .select('*')
+                    .eq('kategori', 'Tabungan Pendidikan');
+
+                let fixed = 0;
+
+                for (const t of tabungan) {
+                    const nominal = parseFloat(t.nominal) || 0;
+                    
+                    if (nominal > 1000000000) {
+                        // Divide by 1,000,000 to get back to reasonable value
+                        const correctedNominal = nominal / 1000000;
+                        
+                        await supabase
+                            .from('tabungan')
+                            .update({ nominal: correctedNominal })
+                            .eq('id', t.id);
+                        
+                        fixed++;
+                        console.log(`Fixed: ${t.id}, ${nominal} → ${correctedNominal}`);
+                    }
+                }
+
+                alert(`✅ Berhasil memperbaiki ${fixed} record!`);
+                loadData(); // Reload
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+        // Auto-load on page load
+        window.addEventListener('load', loadData);
+    </script>
+</body>
+</html>

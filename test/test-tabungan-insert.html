@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Tabungan Insert</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 8px 0;
+            width: 100%;
+        }
+        button:hover {
+            background: #1d4ed8;
+        }
+        .log {
+            background: #1e293b;
+            color: #10b981;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .error {
+            color: #ef4444;
+        }
+        .success {
+            color: #10b981;
+        }
+        h1 {
+            margin-top: 0;
+        }
+        .info {
+            background: #eff6ff;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #1e40af;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test Tabungan Insert</h1>
+        <div class="info">
+            <strong>Instruksi:</strong><br>
+            1. Pastikan supabase-config.js sudah dikonfigurasi<br>
+            2. Klik tombol di bawah untuk test insert<br>
+            3. Cek log untuk melihat hasil
+        </div>
+        
+        <button onclick="testConnection()">1. Test Koneksi Supabase</button>
+        <button onclick="testInsertTabungan()">2. Test Insert Tabungan</button>
+        <button onclick="testSelectTabungan()">3. Test Select Tabungan</button>
+        <button onclick="clearLog()">Clear Log</button>
+        
+        <div id="log" class="log">Menunggu test...</div>
+    </div>
+
+    <script src="../js/supabase-config.js"></script>
+    <script src="../js/supabase-client.js"></script>
+    
+    <script>
+        function log(message, type = 'info') {
+            const logEl = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : '';
+            logEl.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = 'Log cleared.\n';
+        }
+
+        async function testConnection() {
+            log('=== TEST KONEKSI SUPABASE ===');
+            
+            try {
+                const supabase = getSupabase();
+                
+                if (!supabase) {
+                    log('❌ Supabase client tidak tersedia!', 'error');
+                    log('Cek supabase-config.js → enabled: true', 'error');
+                    return;
+                }
+                
+                log('✅ Supabase client OK');
+                
+                // Test query sederhana
+                const { data, error } = await supabase.from('tabungan').select('count');
+                
+                if (error) {
+                    log('❌ Error query: ' + error.message, 'error');
+                    log('Detail: ' + JSON.stringify(error, null, 2), 'error');
+                } else {
+                    log('✅ Koneksi berhasil!', 'success');
+                    log('Data: ' + JSON.stringify(data, null, 2));
+                }
+                
+            } catch (err) {
+                log('❌ Exception: ' + err.message, 'error');
+                console.error(err);
+            }
+        }
+
+        async function testInsertTabungan() {
+            log('\n=== TEST INSERT TABUNGAN ===');
+            
+            try {
+                const supabase = getSupabase();
+                
+                if (!supabase) {
+                    log('❌ Supabase client tidak tersedia!', 'error');
+                    return;
+                }
+                
+                // Data test
+                const testData = {
+                    nama: 'Test Tabungan - ' + new Date().toLocaleString('id-ID'),
+                    kategori: 'Tabungan Emas',
+                    satuan: 'gram',
+                    nominal: 1000000,
+                    jumlah: 1,
+                    saldo: 1,
+                    dompet: 'BCA',
+                    catatan: 'Test insert dari test-tabungan-insert.html',
+                    pemilik_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', // ID user suami
+                    tanggal_mulai: new Date().toISOString().split('T')[0]
+                };
+                
+                log('Data yang akan diinsert:');
+                log(JSON.stringify(testData, null, 2));
+                
+                const { data, error } = await supabase
+                    .from('tabungan')
+                    .insert(testData)
+                    .select()
+                    .single();
+                
+                if (error) {
+                    log('❌ Error insert: ' + error.message, 'error');
+                    log('Error code: ' + error.code, 'error');
+                    log('Error hint: ' + error.hint, 'error');
+                    log('Detail lengkap: ' + JSON.stringify(error, null, 2), 'error');
+                    
+                    if (error.code === '42703') {
+                        log('\n💡 Solusi: Jalankan add-tabungan-nama-field.sql', 'error');
+                    } else if (error.code === '42501') {
+                        log('\n💡 Solusi: Jalankan fix-tabungan-rls.sql', 'error');
+                    }
+                } else {
+                    log('✅ Insert berhasil!', 'success');
+                    log('Data tersimpan: ' + JSON.stringify(data, null, 2), 'success');
+                }
+                
+            } catch (err) {
+                log('❌ Exception: ' + err.message, 'error');
+                console.error(err);
+            }
+        }
+
+        async function testSelectTabungan() {
+            log('\n=== TEST SELECT TABUNGAN ===');
+            
+            try {
+                const supabase = getSupabase();
+                
+                if (!supabase) {
+                    log('❌ Supabase client tidak tersedia!', 'error');
+                    return;
+                }
+                
+                const { data, error } = await supabase
+                    .from('tabungan')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(5);
+                
+                if (error) {
+                    log('❌ Error select: ' + error.message, 'error');
+                    log('Detail: ' + JSON.stringify(error, null, 2), 'error');
+                } else {
+                    log('✅ Select berhasil!', 'success');
+                    log('Jumlah data: ' + data.length);
+                    log('Data: ' + JSON.stringify(data, null, 2));
+                }
+                
+            } catch (err) {
+                log('❌ Exception: ' + err.message, 'error');
+                console.error(err);
+            }
+        }
+
+        // Auto test koneksi saat load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                log('Page loaded. Klik tombol untuk mulai test.\n');
+            }, 500);
+        });
+    </script>
+</body>
+</html>

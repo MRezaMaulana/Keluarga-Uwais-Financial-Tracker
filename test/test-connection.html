@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Supabase Connection</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <h1>Test Supabase Connection</h1>
+    <div id="result"></div>
+    
+    <script>
+        const SUPABASE_CONFIG = {
+            url: 'https://twlsseehlrksxzizgkin.supabase.co',
+            anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3bHNzZWVobHJrc3h6aXpna2luIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NzY4MjEsImV4cCI6MjA5MzQ1MjgyMX0.AY51KiT-6hDRg1ZZEq7pc5gUwTnhL2N_4mzPgQ3zPNo'
+        };
+        
+        const result = document.getElementById('result');
+        
+        async function testConnection() {
+            result.innerHTML = '<p>Testing connection...</p>';
+            
+            try {
+                const supabase = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+                
+                // Test 1: Check if client initialized
+                result.innerHTML += '<p>✓ Supabase client initialized</p>';
+                
+                // Test 2: Try to query users table
+                const { data, error } = await supabase.from('users').select('*').limit(1);
+                
+                if (error) {
+                    result.innerHTML += `<p>✗ Error querying users: ${error.message}</p>`;
+                    result.innerHTML += '<p style="color: orange;">⚠ Tabel users mungkin belum dibuat. Jalankan SQL dari supabase-schema.sql di Supabase SQL Editor.</p>';
+                } else {
+                    result.innerHTML += '<p>✓ Successfully queried users table</p>';
+                    result.innerHTML += `<p>Found ${data.length} users</p>`;
+                }
+                
+                // Test 3: Check auth
+                const { data: { session } } = await supabase.auth.getSession();
+                result.innerHTML += '<p>✓ Auth system accessible</p>';
+                
+                result.innerHTML += '<p style="color: green; font-weight: bold;">✓ Connection successful!</p>';
+                result.innerHTML += '<p>Sekarang Anda bisa membuka index.html dan menggunakan aplikasi.</p>';
+                
+            } catch (error) {
+                result.innerHTML += `<p style="color: red;">✗ Connection failed: ${error.message}</p>`;
+                result.innerHTML += '<p>Pastikan credentials di supabase-config.js benar.</p>';
+            }
+        }
+        
+        testConnection();
+    </script>
+</body>
+</html>

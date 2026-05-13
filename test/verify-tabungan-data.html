@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Tabungan Data</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2563eb;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 6px;
+            border-left: 4px solid #2563eb;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #1e40af;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background: #f3f4f6;
+            font-weight: 600;
+            color: #374151;
+        }
+        tr:hover {
+            background: #f9fafb;
+        }
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin-right: 10px;
+        }
+        .btn:hover {
+            background: #1d4ed8;
+        }
+        .btn-success {
+            background: #10b981;
+        }
+        .btn-success:hover {
+            background: #059669;
+        }
+        .status {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status.ok {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        pre {
+            background: #1f2937;
+            color: #f3f4f6;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .summary-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+        }
+        .summary-card h3 {
+            margin: 0 0 5px 0;
+            font-size: 14px;
+            color: #6b7280;
+        }
+        .summary-card p {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Verifikasi Data Tabungan</h1>
+        <p class="subtitle">Tool untuk memeriksa konsistensi data tabungan dan transaksi</p>
+
+        <div style="margin-bottom: 20px;">
+            <button class="btn" onclick="loadData()">🔄 Muat Data</button>
+            <button class="btn btn-success" onclick="fixData()">🔧 Perbaiki Data</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script src="../js/supabase-client.js"></script>
+    <script src="../js/data.js"></script>
+    <script>
+        async function loadData() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>⏳ Memuat data...</p>';
+
+            try {
+                const supabase = getSupabase();
+                
+                // Fetch tabungan data
+                const { data: tabungan, error: tabunganError } = await supabase
+                    .from('tabungan')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (tabunganError) throw tabunganError;
+
+                // Fetch transaksi data
+                const { data: transaksi, error: transaksiError } = await supabase
+                    .from('transaksi')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (transaksiError) throw transaksiError;
+
+                // Filter tabungan-related transactions
+                const tabunganKategori = ['Tabungan Emas', 'Tabungan Pendidikan', 'Tabungan Kesehatan', 
+                                          'Tabungan Rumah', 'Tabungan Jalan-jalan', 'Tabungan Lainnya'];
+                const tabunganTransaksi = transaksi.filter(t => tabunganKategori.includes(t.kategori));
+
+                // Analyze data
+                let html = '';
+
+                // Summary
+                html += `
+                <div class="section">
+                    <h2>📊 Ringkasan</h2>
+                    <div class="summary">
+                        <div class="summary-card">
+                            <h3>Total Tabungan Records</h3>
+                            <p>${tabungan.length}</p>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Total Transaksi Tabungan</h3>
+                            <p>${tabunganTransaksi.length}</p>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Tabungan Emas</h3>
+                            <p>${tabungan.filter(t => t.satuan === 'gram').length}</p>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Tabungan Non-Emas</h3>
+                            <p>${tabungan.filter(t => t.satuan !== 'gram').length}</p>
+                        </div>
+                    </div>
+                </div>
+                `;
+
+                // Tabungan Data
+                html += `
+                <div class="section">
+                    <h2>💰 Data Tabungan</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Kategori</th>
+                                <th>Satuan</th>
+                                <th>Nominal</th>
+                                <th>Jumlah</th>
+                                <th>Total Rupiah</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                tabungan.forEach(t => {
+                    const nominal = parseFloat(t.nominal) || 0;
+                    const jumlah = parseFloat(t.jumlah) || 0;
+                    const totalRupiah = nominal * jumlah;
+                    const isEmas = t.satuan === 'gram';
+                    
+                    let status = 'ok';
+                    let statusText = 'OK';
+                    
+                    if (nominal === 0) {
+                        status = 'error';
+                        statusText = 'Nominal = 0';
+                    } else if (jumlah === 0) {
+                        status = 'error';
+                        statusText = 'Jumlah = 0';
+                    } else if (!t.kategori) {
+                        status = 'warning';
+                        statusText = 'Kategori kosong';
+                    }
+
+                    html += `
+                        <tr>
+                            <td>${t.nama || '-'}</td>
+                            <td>${t.kategori || '-'}</td>
+                            <td>${t.satuan || '-'}</td>
+                            <td>Rp ${nominal.toLocaleString('id-ID')}</td>
+                            <td>${isEmas ? jumlah + ' gram' : jumlah + 'x'}</td>
+                            <td><strong>Rp ${totalRupiah.toLocaleString('id-ID')}</strong></td>
+                            <td><span class="status ${status}">${statusText}</span></td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                        </tbody>
+                    </table>
+                </div>
+                `;
+
+                // Transaksi Data
+                html += `
+                <div class="section">
+                    <h2>📝 Transaksi Tabungan</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Kategori</th>
+                                <th>Dompet</th>
+                                <th>Nominal</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                tabunganTransaksi.forEach(t => {
+                    const nominal = parseFloat(t.nominal) || 0;
+                    
+                    let status = 'ok';
+                    let statusText = 'OK';
+                    
+                    if (nominal === 0) {
+                        status = 'error';
+                        statusText = 'Nominal = 0 ❌';
+                    }
+
+                    html += `
+                        <tr>
+                            <td>${new Date(t.tanggal).toLocaleDateString('id-ID')}</td>
+                            <td>${t.kategori}</td>
+                            <td>${t.dompet}</td>
+                            <td><strong>Rp ${nominal.toLocaleString('id-ID')}</strong></td>
+                            <td><span class="status ${status}">${statusText}</span></td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                        </tbody>
+                    </table>
+                </div>
+                `;
+
+                // Dashboard Aggregation Preview
+                html += `
+                <div class="section">
+                    <h2>📈 Preview Dashboard Tabungan</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kategori</th>
+                                <th>Jumlah Records</th>
+                                <th>Saldo Dashboard</th>
+                                <th>Total Transaksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                const categories = ['Tabungan Emas', 'Tabungan Pendidikan', 'Tabungan Kesehatan', 
+                                   'Tabungan Rumah', 'Tabungan Jalan-jalan', 'Tabungan Lainnya'];
+
+                categories.forEach(cat => {
+                    const records = tabungan.filter(t => t.kategori === cat);
+                    const isEmas = cat === 'Tabungan Emas';
+                    
+                    let saldoDashboard = 0;
+                    records.forEach(t => {
+                        const nominal = parseFloat(t.nominal) || 0;
+                        const jumlah = parseFloat(t.jumlah) || 0;
+                        saldoDashboard += isEmas ? jumlah : (nominal * jumlah);
+                    });
+
+                    const totalTransaksi = tabunganTransaksi
+                        .filter(t => t.kategori === cat)
+                        .reduce((sum, t) => sum + (parseFloat(t.nominal) || 0), 0);
+
+                    const saldoDisplay = isEmas 
+                        ? `${saldoDashboard.toLocaleString('id-ID')} gram`
+                        : `Rp ${saldoDashboard.toLocaleString('id-ID')}`;
+
+                    html += `
+                        <tr>
+                            <td><strong>${cat}</strong></td>
+                            <td>${records.length}</td>
+                            <td>${saldoDisplay}</td>
+                            <td>Rp ${totalTransaksi.toLocaleString('id-ID')}</td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                        </tbody>
+                    </table>
+                    <p style="margin-top: 15px; color: #6b7280; font-size: 14px;">
+                        <strong>Catatan:</strong> Saldo Dashboard untuk Emas dalam gram, Non-Emas dalam Rupiah. 
+                        Total Transaksi selalu dalam Rupiah.
+                    </p>
+                </div>
+                `;
+
+                resultsDiv.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error:', error);
+                resultsDiv.innerHTML = `
+                    <div class="section">
+                        <h2 style="color: #dc2626;">❌ Error</h2>
+                        <pre>${error.message}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        async function fixData() {
+            if (!confirm('Apakah Anda yakin ingin memperbaiki data yang bermasalah?\n\nIni akan:\n1. Memperbarui transaksi dengan nominal = 0 menjadi nominal × jumlah dari tabungan\n2. Mengisi kategori yang kosong')) {
+                return;
+            }
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>⏳ Memperbaiki data...</p>';
+
+            try {
+                const supabase = getSupabase();
+                
+                // Fetch all tabungan
+                const { data: tabungan } = await supabase.from('tabungan').select('*');
+                
+                // Fetch all transaksi
+                const { data: transaksi } = await supabase.from('transaksi').select('*');
+
+                let fixed = 0;
+                const updates = [];
+
+                // Find and fix transaksi with nominal = 0
+                for (const t of transaksi) {
+                    if (parseFloat(t.nominal) === 0) {
+                        // Try to find matching tabungan record
+                        const matching = tabungan.find(tab => 
+                            tab.kategori === t.kategori && 
+                            tab.tanggal_mulai === t.tanggal &&
+                            tab.dompet === t.dompet
+                        );
+
+                        if (matching) {
+                            const correctNominal = parseFloat(matching.nominal) * parseFloat(matching.jumlah);
+                            updates.push({
+                                id: t.id,
+                                nominal: correctNominal
+                            });
+                            fixed++;
+                        }
+                    }
+                }
+
+                // Apply updates
+                for (const update of updates) {
+                    await supabase
+                        .from('transaksi')
+                        .update({ nominal: update.nominal })
+                        .eq('id', update.id);
+                }
+
+                alert(`✅ Berhasil memperbaiki ${fixed} transaksi!`);
+                loadData(); // Reload data
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+        // Auto-load on page load
+        window.addEventListener('load', loadData);
+    </script>
+</body>
+</html>

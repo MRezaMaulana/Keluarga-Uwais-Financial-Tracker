@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Koneksi Supabase</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .box { border: 1px solid #ccc; padding: 15px; margin: 10px 0; border-radius: 8px; }
+        .ok { background: #d4edda; border-color: #28a745; }
+        .fail { background: #f8d7da; border-color: #dc3545; }
+        .info { background: #d1ecf1; border-color: #17a2b8; }
+        pre { white-space: pre-wrap; word-break: break-all; background: #f8f9fa; padding: 10px; border-radius: 4px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Test Koneksi Supabase RYUFM</h1>
+    <p>URL: <code>https://twlsseehlrksxzizgkin.supabase.co</code></p>
+    <button onclick="runTests()">Jalankan Test</button>
+    <div id="results"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script>
+        const SUPABASE_URL = 'https://twlsseehlrksxzizgkin.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3bHNzZWVobHJrc3h6aXpna2luIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NzY4MjEsImV4cCI6MjA5MzQ1MjgyMX0.AY51KiT-6hDRg1ZZEq7pc5gUwTnhL2N_4mzPgQ3zPNo';
+
+        function addResult(title, status, detail) {
+            const div = document.createElement('div');
+            div.className = `box ${status}`;
+            div.innerHTML = `<h3>${status === 'ok' ? '✅' : status === 'fail' ? '❌' : 'ℹ️'} ${title}</h3><pre>${detail}</pre>`;
+            document.getElementById('results').appendChild(div);
+        }
+
+        async function runTests() {
+            document.getElementById('results').innerHTML = '';
+            const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+            // Test 1: Init
+            try {
+                addResult('1. Inisialisasi Client', 'ok', 'Supabase client berhasil dibuat');
+            } catch (e) {
+                addResult('1. Inisialisasi Client', 'fail', e.message);
+                return;
+            }
+
+            // Test 2: Sign Up user test
+            const testEmail = `testuser${Date.now()}@ryufm.local`;
+            let authUser = null;
+            try {
+                const { data, error } = await supabase.auth.signUp({
+                    email: testEmail,
+                    password: 'test12345'
+                });
+                if (error) throw error;
+                authUser = data.user;
+                addResult('2. Sign Up Auth User', 'ok', `User ID: ${authUser.id}`);
+            } catch (e) {
+                addResult('2. Sign Up Auth User', 'fail', e.message);
+                return;
+            }
+
+            // Test 3: Insert into users table
+            try {
+                const { error } = await supabase.from('users').insert({
+                    id: authUser.id,
+                    username: 'testuser',
+                    name: 'Test User',
+                    role: 'admin',
+                    can_view_all: true,
+                    can_edit_all: true,
+                    read_only: false
+                });
+                if (error) throw error;
+                addResult('3. Insert ke Tabel users', 'ok', 'Berhasil insert profile user');
+            } catch (e) {
+                addResult('3. Insert ke Tabel users', 'fail', e.message + '\n\nPERBAIKAN: Jalankan SQL ini di Supabase SQL Editor:\nCREATE POLICY "Users can insert own profile" ON users FOR INSERT WITH CHECK (id = auth.uid());');
+            }
+
+            // Test 4: Insert transaksi
+            try {
+                const { data, error } = await supabase.from('transaksi').insert({
+                    user_id: authUser.id,
+                    tipe: 'masuk',
+                    nominal: 100000,
+                    dompet: 'BCA',
+                    kategori: 'Gaji',
+                    tanggal: new Date().toISOString().split('T')[0],
+                    catatan: 'Test transaksi'
+                }).select().single();
+                if (error) throw error;
+                addResult('4. Insert ke Tabel transaksi', 'ok', `Transaksi ID: ${data.id}`);
+            } catch (e) {
+                addResult('4. Insert ke Tabel transaksi', 'fail', e.message);
+            }
+
+            // Test 5: Read transaksi
+            try {
+                const { data, error } = await supabase.from('transaksi').select('*');
+                if (error) throw error;
+                addResult('5. Read Tabel transaksi', 'ok', `Jumlah row: ${data.length}\n${JSON.stringify(data, null, 2)}`);
+            } catch (e) {
+                addResult('5. Read Tabel transaksi', 'fail', e.message);
+            }
+
+            // Test 6: Check dompet_saldo
+            try {
+                const { data, error } = await supabase.from('dompet_saldo').select('*');
+                if (error) throw error;
+                addResult('6. Read Tabel dompet_saldo', 'ok', `Data:\n${JSON.stringify(data, null, 2)}`);
+            } catch (e) {
+                addResult('6. Read Tabel dompet_saldo', 'fail', e.message);
+            }
+
+            // Cleanup: delete test user
+            try {
+                await supabase.auth.admin.deleteUser(authUser.id);
+            } catch (e) {
+                // ignore cleanup error
+            }
+        }
+    </script>
+</body>
+</html>

@@ -2,22 +2,69 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Keluarga Uwais Financial Tracker</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Theme color (browser UI color) -->
+    <meta name="theme-color" content="#2563eb">
+    <meta name="msapplication-TileColor" content="#2563eb">
+    <meta name="msapplication-TileImage" content="assets/icons/icon-144x144.png">
+
+    <!-- iOS PWA support -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="KUFT">
+    <link rel="apple-touch-icon" href="assets/icons/icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="72x72"   href="assets/icons/icon-72x72.png">
+    <link rel="apple-touch-icon" sizes="96x96"   href="assets/icons/icon-96x96.png">
+    <link rel="apple-touch-icon" sizes="128x128" href="assets/icons/icon-128x128.png">
+    <link rel="apple-touch-icon" sizes="144x144" href="assets/icons/icon-144x144.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/icons/icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="assets/icons/icon-192x192.png">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-96x96.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/icon-72x72.png">
+
+    <!-- SEO & Description -->
+    <meta name="description" content="Aplikasi pencatat keuangan keluarga Uwais - kelola transaksi, tabungan, dan rencana keuangan keluarga">
+    <meta name="application-name" content="KUFT">
+
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
     <div id="app">
+        <!-- Background Slider (Always Visible) -->
+        <div class="login-bg-slider">
+            <div class="login-bg-slide active" style="background-image: url('assets/images/Uwais Abri.jpeg')"></div>
+            <div class="login-bg-slide active" style="background-image: url('assets/images/background haji.png')"></div>
+            <div class="login-bg-slide active" style="background-image: url('assets/images/Uwais-Ibu-Bapak.jpeg')"></div>
+            <div class="login-bg-slide" style="background-image: url('assets/images/background makanan.png')"></div>
+            <div class="login-bg-slide active" style="background-image: url('assets/images/Syaikh Uwais.jpeg')"></div>
+            <div class="login-bg-slide" style="background-image: url('assets/images/background olahraga.png')"></div>
+            <div class="login-bg-slide active" style="background-image: url('assets/images/Ibu-Bapak-Uwais.jpeg')"></div>
+            <div class="login-bg-slide" style="background-image: url('assets/images/background emas.png')"></div>
+            <div class="login-bg-slide active" style="background-image: url('assets/images/Ibu Arung Jeram.jpeg')"></div>
+            <div class="login-bg-slide active" style="background-image: url('assets/images/Orang Wisuda.png')"></div>
+            <div class="login-bg-slide active" style="background-image: url('assets/images/Bapak main bola.jpeg')"></div>
+        </div>
+
+        <!-- Login Button (Top Right) -->
+        <button id="login-btn" class="login-btn">
+            <span>Login</span>
+        </button>
+
         <!-- Login Screen -->
-        <div id="login-screen" class="screen">
-            <div class="login-bg-slider">
-                <div class="login-bg-slide active" style="background-image: url('assets/images/backgroun haji.jpeg')"></div>
-                <div class="login-bg-slide" style="background-image: url('assets/images/background makanan.png')"></div>
-                <div class="login-bg-slide" style="background-image: url('assets/images/background olahraga.png')"></div>
-            </div>
+        <div id="login-screen" class="screen hidden">
             <div class="login-container">
+                <button id="close-login-btn" class="close-login-btn">
+                    <i class="fas fa-times"></i>
+                </button>
                 <form id="login-form">
                     <div class="form-group">
                         <label>Pilih User</label>
@@ -821,5 +868,16 @@
     <script src="js/data.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/app.js"></script>
+
+    <!-- Register Service Worker for PWA -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/Keluarga-Uwais-Financial-Tracker/sw.js')
+            .then(reg => console.log('[PWA] Service Worker registered:', reg.scope))
+            .catch(err => console.warn('[PWA] Service Worker failed:', err));
+        });
+      }
+    </script>
 </body>
 </html>

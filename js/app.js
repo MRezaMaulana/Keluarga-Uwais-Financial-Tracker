@@ -31,6 +31,7 @@ function setTheme(theme) {
     localStorage.setItem('ryufm_theme', theme);
 
     const root = document.documentElement;
+    const body = document.body;
     const lightBtn = document.getElementById('light-mode-btn');
     const darkBtn = document.getElementById('dark-mode-btn');
 
@@ -40,6 +41,8 @@ function setTheme(theme) {
         root.style.setProperty('--text', '#f1f5f9');
         root.style.setProperty('--text-light', '#94a3b8');
         root.style.setProperty('--border', '#334155');
+        // Set body background to dark when in dark mode
+        body.style.backgroundColor = '#0f172a';
         if (lightBtn) lightBtn.disabled = false;
         if (darkBtn) darkBtn.disabled = true;
     } else {
@@ -48,6 +51,8 @@ function setTheme(theme) {
         root.style.setProperty('--text', '#1e293b');
         root.style.setProperty('--text-light', '#64748b');
         root.style.setProperty('--border', '#e2e8f0');
+        // Set body background to white when in light mode
+        body.style.backgroundColor = '#ffffff';
         if (lightBtn) lightBtn.disabled = true;
         if (darkBtn) darkBtn.disabled = false;
     }
@@ -597,10 +602,40 @@ async function handleTransaksiAction(action, id) {
         await editTransaksi(id);
     } else if (action === 'delete') {
         showConfirmModal('Hapus Transaksi', 'Apakah Anda yakin ingin menghapus transaksi ini?', async () => {
-            await deleteTransaksi(id);
-            showToast('Transaksi berhasil dihapus', 'success');
-            await loadHomeScreen();
-            await loadTransaksiScreen();
+            closeConfirmModal();
+            // Show loading spinner
+            Swal.fire({
+                title: 'Memproses...',
+                text: 'Mohon tunggu sebentar',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                await deleteTransaksi(id);
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Transaksi berhasil dihapus',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+                await loadHomeScreen();
+                await loadTransaksiScreen();
+            } catch (error) {
+                console.error('[Delete Transaksi] Error:', error);
+                Swal.close();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: 'Gagal menghapus: ' + error.message,
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+            }
         });
     }
 }
@@ -711,9 +746,39 @@ async function handleBudgetAction(action, id) {
         await editBudget(id);
     } else if (action === 'delete') {
         showConfirmModal('Hapus Budget', 'Apakah Anda yakin ingin menghapus budget ini?', async () => {
-            await deleteBudget(id);
-            showToast('Budget berhasil dihapus', 'success');
-            await loadPlanningScreen();
+            closeConfirmModal();
+            // Show loading spinner
+            Swal.fire({
+                title: 'Memproses...',
+                text: 'Mohon tunggu sebentar',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                await deleteBudget(id);
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Budget berhasil dihapus',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+                await loadPlanningScreen();
+            } catch (error) {
+                console.error('[Delete Budget] Error:', error);
+                Swal.close();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: 'Gagal menghapus: ' + error.message,
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+            }
         });
     }
 }
@@ -1201,16 +1266,40 @@ async function handleDeleteKategori(id) {
     });
     if (!result.isConfirmed) return;
 
+    // Show loading spinner
+    Swal.fire({
+        title: 'Memproses...',
+        text: 'Mohon tunggu sebentar',
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+
     try {
         await deleteKategori(id);
-        showToast('Kategori berhasil dihapus', 'success');
+        Swal.close();
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil',
+            text: 'Kategori berhasil dihapus',
+            confirmButtonText: 'OK',
+            allowOutsideClick: false
+        });
         await renderKategoriMasterList();
         // Refresh screens that depend on kategori
         _kategoriCache = null;
         if (typeof loadTransaksiScreen === 'function') await loadTransaksiScreen();
         if (typeof loadPlanningScreen === 'function') await loadPlanningScreen();
     } catch (err) {
-        showToast(err.message || 'Gagal menghapus kategori', 'error');
+        Swal.close();
+        Swal.fire({
+            icon: 'error',
+            title: 'Gagal',
+            text: err.message || 'Gagal menghapus kategori',
+            confirmButtonText: 'OK',
+            allowOutsideClick: false
+        });
     }
 }
 
@@ -1630,11 +1719,38 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const nama = document.getElementById('kategori-master-nama').value.trim();
         const tipe = document.getElementById('kategori-master-tipe').value;
-        if (!nama) return;
+
+        if (!nama) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Nama kategori tidak boleh kosong',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+            return;
+        }
+
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
 
         try {
             await addKategori(nama, tipe);
-            showToast('Kategori berhasil ditambahkan', 'success');
+            Swal.close();
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil',
+                text: 'Kategori berhasil ditambahkan',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
             document.getElementById('kategori-master-form').reset();
             await renderKategoriMasterList();
             // Refresh dependent screens
@@ -1648,7 +1764,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 await updateKategoriOptions(currentTipe);
             }
         } catch (err) {
-            showToast(err.message || 'Gagal menambahkan kategori', 'error');
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: err.message || 'Gagal menambahkan kategori',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
         }
     });
 
@@ -1715,7 +1838,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const nominal = parseFloat(document.getElementById('pindah-nominal').value);
         const dari = document.getElementById('pindah-dari').value;
         const ke = document.getElementById('pindah-ke').value;
-        
+
         // Get the appropriate fee based on destination
         let biaya = 0;
         let biayaLabel = '';
@@ -1728,45 +1851,86 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (dari === ke) {
-            showToast('Dompet asal dan tujuan tidak boleh sama', 'error');
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Dompet asal dan tujuan tidak boleh sama',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
             return;
         }
 
         // Validate saldo cukup
         const cukup = await cekSaldoCukup(dari, nominal + biaya);
         if (!cukup) {
-            showToast('Saldo ' + dari + ' tidak cukup untuk pindah dompet ini', 'error', true);
+            Swal.fire({
+                icon: 'error',
+                title: 'Saldo Tidak Cukup',
+                text: 'Saldo ' + dari + ' tidak cukup untuk pindah dompet ini',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
             return;
         }
 
         const tanggal = getLocalDateString();
 
-        // Create keluar transaction from source
-        await addTransaksi({
-            user: user.id,
-            tipe: 'keluar',
-            nominal: nominal + biaya,
-            dompet: dari,
-            kategori: 'Pindah Dompet',
-            tanggal: tanggal,
-            catatan: `Ke: ${ke}${biaya > 0 ? ` (${biayaLabel}: ${formatCurrency(biaya)})` : ''}`
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
         });
 
-        // Create masuk transaction to destination
-        await addTransaksi({
-            user: user.id,
-            tipe: 'masuk',
-            nominal: nominal,
-            dompet: ke,
-            kategori: 'Pindah Dompet',
-            tanggal: tanggal,
-            catatan: `Dari: ${dari}${biaya > 0 ? ` (${biayaLabel}: ${formatCurrency(biaya)})` : ''}`
-        });
+        try {
+            // Create keluar transaction from source
+            await addTransaksi({
+                user: user.id,
+                tipe: 'keluar',
+                nominal: nominal + biaya,
+                dompet: dari,
+                kategori: 'Pindah Dompet',
+                tanggal: tanggal,
+                catatan: `Ke: ${ke}${biaya > 0 ? ` (${biayaLabel}: ${formatCurrency(biaya)})` : ''}`
+            });
 
-        closePindahDompetModal();
-        showToast('Pindah dompet berhasil', 'success');
-        await loadHomeScreen();
-        await loadTransaksiScreen();
+            // Create masuk transaction to destination
+            await addTransaksi({
+                user: user.id,
+                tipe: 'masuk',
+                nominal: nominal,
+                dompet: ke,
+                kategori: 'Pindah Dompet',
+                tanggal: tanggal,
+                catatan: `Dari: ${dari}${biaya > 0 ? ` (${biayaLabel}: ${formatCurrency(biaya)})` : ''}`
+            });
+
+            Swal.close();
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil',
+                text: 'Pindah dompet berhasil',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+            closePindahDompetModal();
+            await loadHomeScreen();
+            await loadTransaksiScreen();
+        } catch (error) {
+            console.error('[Pindah Dompet] Error:', error);
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Gagal pindah dompet: ' + error.message,
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+        }
     });
 
     // Confirm modal buttons
@@ -1785,11 +1949,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('transaksi-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         console.log('[Submit] Transaksi form submitted');
-        
+
         try {
             const user = await getCurrentUser();
             console.log('[Submit] Current user:', user);
-            
+
             if (!user) {
                 Swal.fire({
                     icon: 'warning',
@@ -1800,7 +1964,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 return;
             }
-            
+
             const transaksiData = {
                 user: user.id,
                 tipe: document.getElementById('transaksi-tipe').value,
@@ -1813,21 +1977,52 @@ document.addEventListener('DOMContentLoaded', () => {
                 biaya_admin: parseFloat(document.getElementById('transaksi-biaya-admin').value) || 0
             };
             console.log('[Submit] Transaksi data:', transaksiData);
-            
+
             // Validate saldo cukup for keluar transactions
             if (transaksiData.tipe === 'keluar') {
                 const cukup = await cekSaldoCukup(transaksiData.dompet, transaksiData.nominal);
                 if (!cukup) {
-                    showToast('Saldo ' + transaksiData.dompet + ' tidak cukup untuk transaksi ini', 'error', true);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Saldo Tidak Cukup',
+                        text: 'Saldo ' + transaksiData.dompet + ' tidak cukup untuk transaksi ini',
+                        confirmButtonText: 'OK',
+                        allowOutsideClick: false
+                    });
                     return;
                 }
             }
 
+            // Show loading spinner
+            Swal.fire({
+                title: 'Memproses...',
+                text: 'Mohon tunggu sebentar',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
             if (editingTransaksiId) {
                 await updateTransaksi(editingTransaksiId, transaksiData);
-                showToast('Transaksi berhasil diupdate', 'success');
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Transaksi berhasil diupdate',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
             } else {
                 await addTransaksi(transaksiData);
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Transaksi berhasil disimpan',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
             }
 
             closeTransaksiModal();
@@ -1836,6 +2031,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('[Submit] Transaksi saved successfully');
         } catch (error) {
             console.error('[Submit] Error saving transaksi:', error);
+            Swal.close();
             Swal.fire({
                 icon: 'error',
                 title: 'Gagal Menyimpan',
@@ -1861,23 +2057,53 @@ document.addEventListener('DOMContentLoaded', () => {
 
         console.log('[BudgetForm] Submitting:', budgetData);
 
-        let result;
-        if (editingBudgetId) {
-            result = await updateBudget(editingBudgetId, budgetData);
-        } else {
-            result = await addBudget(budgetData);
-        }
-        console.log('[BudgetForm] Result:', result);
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
 
-        if (result) {
-            closeBudgetModal();
-            showToast(editingBudgetId ? 'Budget berhasil diupdate' : 'Budget berhasil disimpan', 'success');
-            await loadPlanningScreen();
-        } else {
+        let result;
+        try {
+            if (editingBudgetId) {
+                result = await updateBudget(editingBudgetId, budgetData);
+            } else {
+                result = await addBudget(budgetData);
+            }
+            console.log('[BudgetForm] Result:', result);
+
+            if (result) {
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: editingBudgetId ? 'Budget berhasil diupdate' : 'Budget berhasil disimpan',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+                closeBudgetModal();
+                await loadPlanningScreen();
+            } else {
+                Swal.close();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menyimpan',
+                    text: 'Gagal menyimpan budget. Mungkin budget untuk kategori ini sudah ada di bulan/tahun yang sama.',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+            }
+        } catch (error) {
+            console.error('[BudgetForm] Error:', error);
+            Swal.close();
             Swal.fire({
                 icon: 'error',
                 title: 'Gagal Menyimpan',
-                text: 'Gagal menyimpan budget. Mungkin budget untuk kategori ini sudah ada di bulan/tahun yang sama.',
+                text: 'Gagal menyimpan: ' + error.message,
                 confirmButtonText: 'OK',
                 allowOutsideClick: false
             });
@@ -1977,75 +2203,190 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         
         console.log('[Tabungan Form] Creating transaksi:', transaksiData);
-        await addTransaksi(transaksiData);
 
-        // Simpan data tabungan (1 record = 1 transaksi)
-        const tabunganData = {
-            nama: nama,
-            kategori: kategori,
-            satuan: satuan,
-            nominal: nominal,
-            jumlah: jumlah,
-            dompet: dompet,
-            catatan: catatan,
-            pemilik: user.id,
-            tanggalMulai: tanggal
-        };
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
 
-        console.log('[Tabungan Form] Saving tabungan:', tabunganData);
-        const result = await addTabungan(tabunganData);
-        console.log('[Tabungan Form] Save result:', result);
+        try {
+            await addTransaksi(transaksiData);
 
-        if (result) {
-            showToast(`Tabungan berhasil ditambahkan. Total: ${isEmas ? jumlah + ' gram' : formatCurrency(totalRupiah)}`, 'success');
-            closeTabunganModal();
-            await loadTabunganScreen();
-            await loadHomeScreen(); // Refresh home untuk update saldo
-        } else {
-            showToast('Gagal menyimpan tabungan. Cek console untuk detail.', 'error', true);
+            // Simpan data tabungan (1 record = 1 transaksi)
+            const tabunganData = {
+                nama: nama,
+                kategori: kategori,
+                satuan: satuan,
+                nominal: nominal,
+                jumlah: jumlah,
+                dompet: dompet,
+                catatan: catatan,
+                pemilik: user.id,
+                tanggalMulai: tanggal
+            };
+
+            console.log('[Tabungan Form] Saving tabungan:', tabunganData);
+            const result = await addTabungan(tabunganData);
+            console.log('[Tabungan Form] Save result:', result);
+
+            if (result) {
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: `Tabungan berhasil ditambahkan. Total: ${isEmas ? jumlah + ' gram' : formatCurrency(totalRupiah)}`,
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+                closeTabunganModal();
+                await loadTabunganScreen();
+                await loadHomeScreen(); // Refresh home untuk update saldo
+            } else {
+                Swal.close();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: 'Gagal menyimpan tabungan. Cek console untuk detail.',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+            }
+        } catch (error) {
+            console.error('[Tabungan Form] Error:', error);
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Gagal menyimpan: ' + error.message,
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
         }
     });
     
     // Update saldo form submit
     document.getElementById('update-saldo-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const id = document.getElementById('update-tabungan-id').value;
         const amount = parseFloat(document.getElementById('update-saldo-amount').value);
-        
-        await updateTabunganSaldo(id, amount);
-        closeUpdateSaldoModal();
-        await loadTabunganScreen();
+
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            await updateTabunganSaldo(id, amount);
+            Swal.close();
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil',
+                text: 'Saldo berhasil diupdate',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+            closeUpdateSaldoModal();
+            await loadTabunganScreen();
+        } catch (error) {
+            console.error('[Update Saldo] Error:', error);
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Gagal update saldo: ' + error.message,
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+        }
     });
     
     // Set password form submit
     document.getElementById('set-password-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const oldPassword = document.getElementById('old-password').value;
         const newPassword = document.getElementById('new-password').value;
         const confirmPassword = document.getElementById('confirm-password').value;
-        
+
         // Validate passwords match
         if (newPassword !== confirmPassword) {
-            showToast('Password baru dan konfirmasi tidak cocok', 'error', true);
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Password baru dan konfirmasi tidak cocok',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
             return;
         }
-        
+
         // Validate new password is not empty
         if (!newPassword || newPassword.length < 1) {
-            showToast('Password baru tidak boleh kosong', 'error', true);
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Password baru tidak boleh kosong',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
             return;
         }
-        
-        // Change password
-        const result = await changePassword(oldPassword, newPassword);
-        
-        if (result.success) {
-            showToast('Password berhasil diubah', 'success');
-            closeSetPasswordModal();
-        } else {
-            showToast(result.message, 'error', true);
+
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            // Change password
+            const result = await changePassword(oldPassword, newPassword);
+
+            if (result.success) {
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Password berhasil diubah',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+                closeSetPasswordModal();
+            } else {
+                Swal.close();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: result.message,
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+            }
+        } catch (error) {
+            console.error('[Change Password] Error:', error);
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Gagal mengubah password: ' + error.message,
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
         }
     });
 
@@ -2118,22 +2459,52 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         console.log('[withdraw-tabungan-form] Calling withdrawTabungan...');
+
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
         try {
             const success = await withdrawTabungan(tabunganId, dompetTujuan);
             console.log('[withdraw-tabungan-form] withdrawTabungan result:', success);
             if (success) {
-                showToast('Tabungan berhasil ditarik', 'success');
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Tabungan berhasil ditarik',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
                 document.getElementById('withdraw-tabungan-modal').classList.add('hidden');
                 await loadTabunganScreen();
                 await loadHomeScreen();
             } else {
-                alert('Gagal menarik tabungan. Silakan cek browser console (F12) untuk error detail.');
-                showToast('Gagal menarik tabungan', 'error');
+                Swal.close();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: 'Gagal menarik tabungan. Silakan cek browser console (F12) untuk error detail.',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
             }
         } catch (err) {
             console.error('[withdraw-tabungan-form] Exception:', err);
-            alert('Error: ' + err.message);
-            showToast('Gagal menarik tabungan', 'error');
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Error: ' + err.message,
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
         }
     });
     
@@ -2259,10 +2630,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Upload image form submit
     document.getElementById('upload-image-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const type = document.getElementById('upload-image-type').value;
         const preview = document.getElementById('upload-image-preview');
-        
+
         if (!preview.src || preview.classList.contains('hidden')) {
             Swal.fire({
                 icon: 'warning',
@@ -2272,7 +2643,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             return;
         }
-        
+
         const user = await getCurrentUser();
         if (!user) {
             Swal.fire({
@@ -2284,14 +2655,33 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             return;
         }
-        
+
         const base64 = preview.src;
         const updates = type === 'avatar' ? { avatar_url: base64 } : { bg_url: base64 };
-        
-        const result = await updateUserProfile(user.id, updates);
-        
-        if (result) {
-            // Update current user
+
+        // Show loading spinner
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu sebentar',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            const result = await updateUserProfile(user.id, updates);
+
+            if (result) {
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: type === 'avatar' ? 'Foto profil berhasil diperbarui' : 'Background berhasil diperbarui',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+                // Update current user
             Object.assign(user, updates);
             localStorage.setItem('ryufm_current_user', JSON.stringify(user));
             
@@ -2308,13 +2698,25 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             closeUploadImageModal();
-            showToast(type === 'avatar' ? 'Foto profil berhasil diperbarui' : 'Background berhasil diperbarui', 'success');
         } else {
+            Swal.close();
             Swal.fire({
                 icon: 'error',
                 title: 'Gagal',
                 text: 'Gagal menyimpan gambar. Coba lagi.',
-                confirmButtonText: 'OK'
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+        }
+        } catch (error) {
+            console.error('[Upload Image] Error:', error);
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Gagal menyimpan: ' + error.message,
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
             });
         }
     });
@@ -2368,29 +2770,59 @@ async function removeProfileImage(type) {
 
     if (!result.isConfirmed) return;
 
-    const updates = type === 'avatar' ? { avatar_url: null } : { bg_url: null };
-    const updateResult = await updateUserProfile(user.id, updates);
-
-    if (updateResult) {
-        Object.assign(user, updates);
-        localStorage.setItem('ryufm_current_user', JSON.stringify(user));
-
-        if (type === 'avatar') {
-            document.getElementById('profile-avatar-img').classList.add('hidden');
-            document.getElementById('profile-avatar-img').src = '';
-            document.getElementById('profile-avatar-icon').classList.remove('hidden');
-            document.getElementById('remove-avatar-btn').classList.add('hidden');
-        } else {
-            document.getElementById('profile-card').style.backgroundImage = '';
+    // Show loading spinner
+    Swal.fire({
+        title: 'Memproses...',
+        text: 'Mohon tunggu sebentar',
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
         }
+    });
 
-        showToast(type === 'avatar' ? 'Foto profil dihapus' : 'Background dihapus', 'success');
-    } else {
+    try {
+        const updates = type === 'avatar' ? { avatar_url: null } : { bg_url: null };
+        const updateResult = await updateUserProfile(user.id, updates);
+
+        if (updateResult) {
+            Swal.close();
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil',
+                text: type === 'avatar' ? 'Foto profil dihapus' : 'Background dihapus',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+            Object.assign(user, updates);
+            localStorage.setItem('ryufm_current_user', JSON.stringify(user));
+
+            if (type === 'avatar') {
+                document.getElementById('profile-avatar-img').classList.add('hidden');
+                document.getElementById('profile-avatar-img').src = '';
+                document.getElementById('profile-avatar-icon').classList.remove('hidden');
+                document.getElementById('remove-avatar-btn').classList.add('hidden');
+            } else {
+                document.getElementById('profile-card').style.backgroundImage = '';
+            }
+        } else {
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Gagal menghapus gambar. Coba lagi.',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false
+            });
+        }
+    } catch (error) {
+        console.error('[Remove Profile Image] Error:', error);
+        Swal.close();
         Swal.fire({
             icon: 'error',
             title: 'Gagal',
-            text: 'Gagal menghapus gambar. Coba lagi.',
-            confirmButtonText: 'OK'
+            text: 'Gagal menghapus: ' + error.message,
+            confirmButtonText: 'OK',
+            allowOutsideClick: false
         });
     }
 }

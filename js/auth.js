@@ -92,7 +92,16 @@ async function logout() {
     localStorage.removeItem('ryufm_current_user');
     localStorage.removeItem('ryufm_supabase_session');
     sessionStorage.removeItem('tabungan_unlocked');
-    showLoginScreen();
+    // Show login button instead of login screen
+    const loginBtn = document.getElementById('login-btn');
+    const mainApp = document.getElementById('main-app');
+    const loginScreen = document.getElementById('login-screen');
+    const bgSlider = document.querySelector('.login-bg-slider');
+    if (loginBtn) loginBtn.classList.remove('hidden');
+    if (mainApp) mainApp.classList.add('hidden');
+    if (loginScreen) loginScreen.classList.add('hidden');
+    // Show slider again when logged out
+    if (bgSlider) bgSlider.classList.remove('hidden');
 }
 
 async function getCurrentUser() {
@@ -152,7 +161,11 @@ async function checkAuth() {
         }
         return true;
     } else {
-        showLoginScreen();
+        // Show login button instead of login screen
+        const loginBtn = document.getElementById('login-btn');
+        const mainApp = document.getElementById('main-app');
+        if (loginBtn) loginBtn.classList.remove('hidden');
+        if (mainApp) mainApp.classList.add('hidden');
         return false;
     }
 }
@@ -160,15 +173,22 @@ async function checkAuth() {
 function showLoginScreen() {
     const loginScreen = document.getElementById('login-screen');
     const mainApp = document.getElementById('main-app');
+    const loginBtn = document.getElementById('login-btn');
     if (loginScreen) loginScreen.classList.remove('hidden');
     if (mainApp) mainApp.classList.add('hidden');
+    if (loginBtn) loginBtn.classList.add('hidden');
 }
 
 async function showMainApp() {
     const loginScreen = document.getElementById('login-screen');
     const mainApp = document.getElementById('main-app');
+    const loginBtn = document.getElementById('login-btn');
+    const bgSlider = document.querySelector('.login-bg-slider');
     if (loginScreen) loginScreen.classList.add('hidden');
     if (mainApp) mainApp.classList.remove('hidden');
+    if (loginBtn) loginBtn.classList.add('hidden');
+    // Hide slider when logged in
+    if (bgSlider) bgSlider.classList.add('hidden');
 
     const user = await getCurrentUser();
     if (!user) return;
@@ -240,7 +260,26 @@ async function showMainApp() {
 // Initialize auth
 document.addEventListener('DOMContentLoaded', () => {
     const loginForm = document.getElementById('login-form');
+    const loginBtn = document.getElementById('login-btn');
+    const closeLoginBtn = document.getElementById('close-login-btn');
     if (!loginForm) return;
+
+    // Login button click handler
+    if (loginBtn) {
+        loginBtn.addEventListener('click', () => {
+            showLoginScreen();
+        });
+    }
+
+    // Close login button click handler
+    if (closeLoginBtn) {
+        closeLoginBtn.addEventListener('click', () => {
+            const loginScreen = document.getElementById('login-screen');
+            const loginBtn = document.getElementById('login-btn');
+            if (loginScreen) loginScreen.classList.add('hidden');
+            if (loginBtn) loginBtn.classList.remove('hidden');
+        });
+    }
 
     loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
